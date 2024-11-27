@@ -122,7 +122,7 @@ struct
   uint8_t c1;
   uint8_t c2;
   uint8_t c3;
-  uint8_t size:2;
+  uint8_t length:2; /* UTF16 code point count */
   uint8_t is_integer: 1;
   uint8_t is_symbol: 1;
   uint8_t type:4;
