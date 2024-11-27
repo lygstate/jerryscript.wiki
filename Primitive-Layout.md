@@ -20,7 +20,7 @@ typedef enum
 
   ECMA_STRING_CONTAINER_LONG_STRING, /**< 2^16 <= size < 2^32, actual data is on the heap */
 
-  ECMA_STRING_CONTAINER_EXTERNAL_STRING, /**< any size, actual data is allocated by external */
+  ECMA_STRING_CONTAINER_EXTERNAL_STRING, /**< 11 <= size < 2^32, actual data is allocated by external */
 
   ECMA_STRING_CONTAINER_SYMBOL, /**< the ecma-string is a symbol */
 } ecma_string_container_t;
@@ -133,8 +133,9 @@ struct
 ```c
 struct
 {
-  uint32_t id:26;
+  uint32_t id:25;
   uint32_t is_integer: 1;
+  uint32_t is_ascii: 1;
   uint32_t is_symbol: 1;
   uint32_t type:4;
 } ecma_value_magic_string_t;
