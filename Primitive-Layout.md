@@ -123,6 +123,7 @@ struct
   uint8_t c2;
   uint8_t c3;
   uint8_t size:2; /* size of CESU8 string */
+  /* UTF16 code point count can be calculated with size - popcount(& 0x808080) */
   uint8_t is_integer: 1;
   uint8_t is_symbol: 1;
   uint8_t type:4;
