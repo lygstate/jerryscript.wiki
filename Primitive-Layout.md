@@ -133,8 +133,7 @@ struct
 ```c
 struct
 {
-  uint32_t id:25;
-  uint32_t is_integer: 1;
+  uint32_t id:26;
   uint32_t is_ascii: 1;
   uint32_t is_symbol: 1;
   uint32_t type:4;
