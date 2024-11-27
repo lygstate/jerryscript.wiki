@@ -1,5 +1,8 @@
+# Design primitive layout
+
 * Optimize `lit_is_utf8_string_pair_magic` by suffix-array
 * Optimize `ecma_string_t` with quickjs atom like things
+
 ```c
 #include <assert.h>
 #include <stdint.h>
@@ -94,6 +97,7 @@ static_assert (sizeof (ecma_string_t) == 16, "");
  * clang-cl --target=x86_64-pc-windows-msvc -c test-api.c
  */
 ```
+
 * 8 ECMA_TYPE_INTEGER
   * directly encoded number value `31 bit signed integer`
 * 2 ECMA_TYPE_FLOAT
@@ -112,7 +116,9 @@ static_assert (sizeof (ecma_string_t) == 16, "");
   * directly encoded bigint value `28 bit signed integer`
 
 ## ecma_value_direct_string_t
+
 check if ecma_value_direct_string_t is ASCII string can be done with `v & 0x808080`
+
 ```c
 struct
 {
@@ -138,7 +144,8 @@ struct
 ```
 
 code point count calculate
-```
+
+```txt
 0yyyzzzz0yyyzzzz0yyyzzzz (0+1)>>1=0 3
 0yyyzzzz110xxxyy10yyzzzz (2+1)>>1=1 2
 110xxxyy10yyzzzz0yyyzzzz (2+1)>>1=1 2
