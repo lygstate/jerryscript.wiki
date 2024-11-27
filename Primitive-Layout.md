@@ -100,10 +100,10 @@ static_assert (sizeof (ecma_external_string_t) == 32, "");
   * `directly encoded 31 bit signed integer`
 * 2 ECMA_TYPE_DIRECT
   * `directly encoded bigint value (28 bit signed integer)`
-  * `directly encoded string value(0 <= length <= 3)`, there is a bit to show if it a integer(length <= 3) string
-  * `directly encoded symbol value(0 <= length <= 3)`, there is a bit to show if it a integer(length <= 3) string
-  * `directly encoded magic string value(length > 3)`, there is a bit to show if it a integer(length < 11) string
-  * `directly encoded magic symbol value(length > 3)`, there is a bit to show if it a integer(length < 11) string
+  * `directly encoded string value(0 <= size<= 3)`, there is a bit to show if it a integer(size<= 3) string
+  * `directly encoded symbol value(0 <= size<= 3)`, there is a bit to show if it a integer(size<= 3) string
+  * `directly encoded magic string value(size> 3)`, there is a bit to show if it a integer(size< 11) string
+  * `directly encoded magic symbol value(size> 3)`, there is a bit to show if it a integer(size< 11) string
   * `directly encoded simple value`
 * 2 ECMA_TYPE_FLOAT
   * `pointer` to a 64 bit floating point number (8 byte aligned)
@@ -113,3 +113,28 @@ static_assert (sizeof (ecma_external_string_t) == 32, "");
   * `pointer` to description of a `string` , that is `ecma_string_t`, the length > 3, (16 byte aligned)
 * 1 ECMA_TYPE_SYMBOL
   * `pointer` to description of a `symbol`  that is `ecma_string_t`, the length > 3, (16 byte aligned)
+
+## ecma_value_direct_string_t
+check if ecma_value_direct_string_t is ASCII string can be done with & 0x808080
+```c
+struct
+{
+  uint8_t c1;
+  uint8_t c2;
+  uint8_t c3;
+  uint8_t size:2;
+  uint8_t is_integer: 1;
+  uint8_t is_symbol: 1;
+  uint8_t type:4;
+} ecma_value_direct_string_t;
+```
+
+```c
+struct
+{
+  uint32_t id:26;
+  uint32_t is_digit: 1;
+  uint32_t is_symbol: 1;
+  uint32_t type:4;
+} ecma_value_magic_string_t;
+```
