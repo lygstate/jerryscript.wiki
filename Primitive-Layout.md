@@ -138,3 +138,15 @@ struct
   uint32_t type:4;
 } ecma_value_magic_string_t;
 ```
+
+code point count calculate
+```
+0yyyzzzz0yyyzzzz0yyyzzzz (0+1)>>1=0 3
+0yyyzzzz110xxxyy10yyzzzz (2+1)>>1=1 2
+110xxxyy10yyzzzz0yyyzzzz (2+1)>>1=1 2
+1110wwww10xxxxyy10yyzzzz (3+1)>>1=2 1
+
+
+0yyyzzzz0yyyzzzz00000000 (0+1)>>1=0 2
+110xxxyy10yyzzzz00000000 (2+1)>>1=1 1
+```
