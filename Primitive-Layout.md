@@ -133,7 +133,7 @@ struct
 struct
 {
   uint32_t id:26;
-  uint32_t is_digit: 1;
+  uint32_t is_integer: 1;
   uint32_t is_symbol: 1;
   uint32_t type:4;
 } ecma_value_magic_string_t;
