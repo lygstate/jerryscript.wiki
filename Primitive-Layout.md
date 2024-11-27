@@ -1,4 +1,3 @@
-Welcome to the jerryscript wiki!
 * Optimize `lit_is_utf8_string_pair_magic` by suffix-array
 * Optimize `ecma_string_t` to support short-direct string(without the need of ref) (size <= 13)
 ```c
