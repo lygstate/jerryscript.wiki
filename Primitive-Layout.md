@@ -20,7 +20,7 @@ typedef enum
 
   ECMA_STRING_CONTAINER_LONG_STRING, /**< 2^16 <= size < 2^32, actual data is on the heap */
 
-  ECMA_STRING_CONTAINER_EXTERNAL_STRING, /**< 11 <= size < 2^32, actual data is allocated by external */
+  ECMA_STRING_CONTAINER_EXTERNAL_STRING, /**< 0 <= size < 2^32, actual data is allocated by external */
 
   ECMA_STRING_CONTAINER_SYMBOL, /**< the ecma-string is a symbol */
 } ecma_string_container_t;
