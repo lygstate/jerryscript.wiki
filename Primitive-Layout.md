@@ -1,100 +1,98 @@
 * Optimize `lit_is_utf8_string_pair_magic` by suffix-array
-* Optimize `ecma_string_t` to support short-direct string(without the need of ref) (size <= 13)
+* Optimize `ecma_string_t` with quickjs atom like things
 ```c
+#include <assert.h>
 #include <stdint.h>
 
 typedef uint32_t lit_string_hash_t;
-typedef uint32_t ecma_value_t;
-typedef unsigned char lit_utf8_byte_t;
 
 typedef enum
 {
   /**
    * For small string, all string content are resident in ecma_string_t
-   * For smal integer string, it's contains all UINT32 values
    */
-  ECMA_STRING_CONTAINER_SMALL_INTEGER_STRING, /* 1 <= size < 11, [0..9999999999].toString() */
-  ECMA_STRING_CONTAINER_SMALL_STRING, /* 0 <= size < 11, UTF8 except [0..9999999999].toString() */
-
-  ECMA_STRING_CONTAINER_SHORT_STRING, /** 11 <= size < 2^16, actual data is on the heap */
-
-  ECMA_STRING_CONTAINER_LONG_STRING, /**< 2^16 <= size < 2^32, actual data is on the heap */
-
-  ECMA_STRING_CONTAINER_EXTERNAL_STRING, /**< 0 <= size < 2^32, actual data is allocated by external */
-
-  ECMA_STRING_CONTAINER_SYMBOL, /**< the ecma-string is a symbol */
+  ECMA_STRING_CONTAINER_SIZE8_ASCII, /* 0 <= size < 128, ASCII string, actual data is on the heap */
+  ECMA_STRING_CONTAINER_SIZE32_ASCII, /**< 128 <= size < 2^32, actual data is on the heap */
+  ECMA_STRING_CONTAINER_SIZE32_UTF16, /**< 128 <= size < 2^32, actual data is on the heap */
+  ECMA_STRING_CONTAINER_EXTERNAL_ASCII, /**< any size, actual data is allocated by external */
+  ECMA_STRING_CONTAINER_EXTERNAL_UTF16, /**< any size, actual data is allocated by external */
 } ecma_string_container_t;
+typedef struct
+{
+  uint32_t container : 3;
+  /** Reference counter for the string */
+  uint32_t refs : 29;
+  lit_string_hash_t hash; /**< hash of the ASCII/UTF16 string */
+} ecma_string_header_t;
 
 typedef struct
 {
-  uint32_t on_stack : 1; /* the content of ecma_string_t is stack and should not be freed */
-  uint32_t container : 5; /** ecma_string_container_t */
-  /** Reference counter for the string */
-  uint32_t refs : 26;
+  ecma_string_header_t header;
 
   /**
-   * Actual data or identifier of it's place in container (depending on 'container' field)
+   * Actual data of it's place in container (depending on 'container' field)
    */
   union
   {
     struct
     {
-      /* size == length means ascii string */
-      uint8_t size : 4; /**< size of this utf-8 string in bytes */
-      uint8_t length : 4; /**< length of this utf-8 string in characters */
-      uint8_t digits[11];
-    } small;
-
-    /** <Short CESU8 string-value descriptor header */
-    struct
-    {
-      lit_string_hash_t hash; /**< hash of the ASCII/UTF8 string */
-      /* size == length means ascii string */
-      uint16_t size; /**< size of this utf-8 string in bytes */
-      uint16_t length; /**< length of this utf-8 string in characters */
-      uint8_t heap[4];
-    } s_header;
-
-    /** <Long CESU8 string-value descriptor header */
-    struct
-    {
-      lit_string_hash_t hash; /**< hash of the ASCII/UTF8 string */
-      /* size == length means ASCII string */
-      uint32_t size; /**< size of this utf-8 string in bytes */
-      uint32_t length; /**< length of this utf-8 string in characters */
-    } l_header;
-
-    /** <Long CESU8 string-value descriptor header */
-    struct
-    {
-      lit_string_hash_t hash; /**< hash of the ASCII/UTF8 string */
-      /* size == length means ASCII string */
-      uint32_t size; /**< size of this utf-8 string in bytes */
-      uint32_t length; /**< length of this utf-8 string in characters */
-    } external;
+      uint8_t size;
+      uint8_t ascii[7];
+    } size8;
 
     struct
     {
-      lit_string_hash_t hash; /**< hash of the symbol */
-
-      ecma_value_t descriptor; /**< symbol descriptor string-value */
-      ecma_value_t value; /**< original key value corresponds to the map key string */
-    } symbol;
+      uint32_t size;
+      union
+      {
+        uint8_t ascii[4];
+        uint16_t wide[2];
+      } u;
+    } size32;
   } u;
 } ecma_string_t;
-static_assert (sizeof (ecma_string_t) == 16, "");
 
-/**
- * External CESU8 string-value descriptor
- */
+#if UINTPTR_MAX > UINT32_MAX
+static_assert (sizeof (ecma_string_t) == 16, "");
+#else
+static_assert (sizeof (ecma_string_t) == 16, "");
+#endif
+
 typedef struct
 {
-  ecma_string_t header; /**< string header */
-  const lit_utf8_byte_t *string_p; /**< string data */
+  union
+  {
+    uint8_t *ascii;
+    uint16_t *wide;
+  } u;
   void *user_p; /**< user pointer passed to the callback when the string is freed */
+} ecma_external_string_body_t;
+
+typedef struct
+{
+  ecma_string_header_t header;
+
+  /**
+   * Actual data of it's place in container (depending on 'container' field)
+   */
+  uintptr_t size;
+#if UINTPTR_MAX > UINT32_MAX
+  ecma_external_string_body_t body;
+#else
+  ecma_external_string_body_t *body_ptr;
+#endif
 } ecma_external_string_t;
 
+#if UINTPTR_MAX > UINT32_MAX
 static_assert (sizeof (ecma_external_string_t) == 32, "");
+#else
+static_assert (sizeof (ecma_string_t) == 16, "");
+#endif
+/**
+ * @brief testing command
+ * clang-cl --target=i686-pc-windows-msvc -c test-api.c
+ * clang-cl --target=x86_64-pc-windows-msvc -c test-api.c
+ */
 ```
 * 8 ECMA_TYPE_INTEGER
   * directly encoded number value `31 bit signed integer`
@@ -110,7 +108,7 @@ static_assert (sizeof (ecma_external_string_t) == 32, "");
   * `directly encoded string/symbol value(0 <= size<= 3)`, there is a bit to show if it a integer(size<= 3) string
   * `directly encoded magic symbol/string value(size> 3)`
   * `directly encoded simple value`
-* 1 ECMA_TYPE_DIRECT_BIGINT
+* 1 ECMA_TYPE_BIGINT
   * directly encoded bigint value `28 bit signed integer`
 
 ## ecma_value_direct_string_t
