@@ -115,7 +115,7 @@ static_assert (sizeof (ecma_external_string_t) == 32, "");
   * `pointer` to description of a `symbol`  that is `ecma_string_t`, the length > 3, (16 byte aligned)
 
 ## ecma_value_direct_string_t
-check if ecma_value_direct_string_t is ASCII string can be done with `& 0x808080`
+check if ecma_value_direct_string_t is ASCII string can be done with `v & 0x808080`
 ```c
 struct
 {
