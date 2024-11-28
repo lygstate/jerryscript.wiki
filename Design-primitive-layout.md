@@ -195,18 +195,18 @@ typedef union
   {
     uint32_t padding : 31;
     uint32_t is_string : 1;
-  } shared;
+  } header;
   struct
   {
     uint32_t value : 31;
     uint32_t is_string : 1;
-  } integer;
+  } i;
   struct
   {
     uint32_t index : 29;
     uint32_t type : 2; /* ecma_atom_type_t */
     uint32_t is_string : 1;
-  } str;
+  } s;
   uint32_t value;
 } ecma_atom_t;
 
