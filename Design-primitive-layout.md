@@ -37,10 +37,8 @@
 #define JERRY_CPOINTER_16_BIT 0
 #endif
 
-#if JERRY_CPOINTER_64_BIT
-#if (UINTPTR_MAX == UINT32_MAX)
-#error "Do not support JERRY_CPOINTER_64_BIT on 32bit system"
-#endif
+#if JERRY_CPOINTER_64_BIT && UINTPTR_MAX < UINT32_MAX
+#warning "Do not support JERRY_CPOINTER_64_BIT on 32bit system"
 #endif
 
 #if (JERRY_CPOINTER_64_BIT + JERRY_CPOINTER_32_BIT + JERRY_CPOINTER_16_BIT) == 0
