@@ -69,7 +69,7 @@ typedef uint32_t ecma_tag_t;
 
 #if JERRY_CPOINTER_16_BIT
 #define ECMA_STRING_CONTAINER_SHORT_ASCII_PADDING 5
-#else
+#else /* !JERRY_CPOINTER_16_BIT */
 #define ECMA_STRING_CONTAINER_SHORT_ASCII_PADDING 3
 #endif /* JERRY_CPOINTER_16_BIT */
 #define ECMA_STRING_CONTAINER_SHORT_UTF16_PADDING 2
@@ -101,16 +101,16 @@ typedef struct
   ecma_tag_t ascii : 1; /**< 1 means ASCII string */
 #if JERRY_CPOINTER_16_BIT
   ecma_tag_t refs : 13; /**< 13 / 29 bit (max 8190 / 536870910) */
-#else
+#else /* !JERRY_CPOINTER_16_BIT */
   ecma_tag_t refs : 29;
-#endif
+#endif /* JERRY_CPOINTER_16_BIT */
 } ecma_string_t;
 
 #if JERRY_CPOINTER_16_BIT
 static_assert (sizeof (ecma_string_t) == 2, "");
-#else
+#else /* !JERRY_CPOINTER_16_BIT */
 static_assert (sizeof (ecma_string_t) == 4, "");
-#endif
+#endif /* JERRY_CPOINTER_16_BIT */
 
 /**
  * Actual data of ecma_string_t depending on `tag::type:ecma_string_container_t` and `tag::ascii` field)
@@ -203,15 +203,15 @@ static_assert (sizeof (ecma_external_string_t) == 32, "");
 static_assert (sizeof (ecma_external_string_t) == 32, "");
 #else
 static_assert (sizeof (ecma_external_string_t) == 24, "");
-#endif
+#endif /* UINTPTR_MAX > UINT32_MAX */
 #elif JERRY_CPOINTER_16_BIT
 #if UINTPTR_MAX > UINT32_MAX
 static_assert (sizeof (ecma_external_string_t) == 24, "");
 #else
 static_assert (sizeof (ecma_external_string_t) == 16, "");
-#endif
+#endif /* UINTPTR_MAX > UINT32_MAX */
 #else /* ! JERRY_CPOINTER_16_BIT */
-static_assert (false, "CPOINTER is not configured");
+static_assert (false, "JERRY_CPOINTER is not configured");
 #endif /* JERRY_CPOINTER_64_BIT */
 
 typedef struct
@@ -282,7 +282,6 @@ typedef union
 
 static_assert (sizeof (ecma_atom_t) == 4, "");
 static_assert (sizeof (ecma_atom_t) == sizeof (ecma_atom_value_t), "");
-
 ```
 
 ## ecma_atom_t
