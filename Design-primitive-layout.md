@@ -1,9 +1,3 @@
-# Design primitive layout
-
-* Optimize `lit_is_utf8_string_pair_magic` by suffix-array
-* Optimize `ecma_string_t` with quickjs atom like things
-
-```c
 #include <assert.h>
 #include <stdint.h>
 
@@ -189,6 +183,8 @@ typedef enum
   ECMA_ATOM_TYPE_PRIVATE
 } ecma_atom_type_t;
 
+typedef uint32_t ecma_atom_value_t;
+
 typedef union
 {
   struct
@@ -207,63 +203,8 @@ typedef union
     uint32_t type : 2; /* ecma_atom_type_t */
     uint32_t is_string : 1;
   } s;
-  uint32_t value;
+  ecma_atom_value_t value;
 } ecma_atom_t;
 
-typedef uint32_t ecma_atom_value_t;
 static_assert (sizeof (ecma_atom_t) == 4, "");
 static_assert (sizeof (ecma_atom_t) == sizeof (ecma_atom_value_t), "");
-
-```
-
-## ecma_atom_t
-
-* 4 ECMA_ATOM_NUMBER `31 bit unsigned integer`
-* 1 ECMA_ATOM_SYMBOL
-* 1 ECMA_ATOM_GLOBAL_SYMBOL
-* 1 ECMA_ATOM_STRING
-* 1 ECMA_ATOM_PRIVATE
-
-* 1 ECMA_TYPE_INTEGER
-  * directly encoded number value `29 bit signed integer`
-* 1 ECMA_TYPE_DIRECT
-  * directly encoded `simple value`, `extend point for future`
-* 1 ECMA_TYPE_FLOAT
-  * `pointer` to a 64 bit floating point number (8 byte aligned)
-* 1 ECMA_TYPE_OBJECT
-  * `pointer` to (`object`, `function`, `extend point for future`) (8 byte aligned)
-* 1 ECMA_TYPE_STRING
-  * `pointer` to description of a `string` , that is `ecma_string_t` (8 byte aligned)
-* 1 ECMA_TYPE_SYMBOL
-  * `pointer` to description of a `symbol`  that is `ecma_symbol_t` (8 byte aligned)
-* 1 ECMA_TYPE_BIG_NUMBER
-  * `pointer` to description of a `bignumber`  that is `ecma_bignumber_t` (8 byte aligned)
-    * The `bignumber` maybe `bigint`, `bigfloat` or `bigdecimal`
-* 1 ECMA_TYPE_ERROR
-  * pointer to description of an error reference(exception) (only supported by C API)
-
-## ecma_value_direct_string_t
-
-check if ecma_value_direct_string_t is ASCII string can be done with `v & 0x808080`
-
-code point count calculate
-
-```txt
-0yyyzzzz0yyyzzzz0yyyzzzz (0+1)>>1=0 3
-0yyyzzzz110xxxyy10yyzzzz (2+1)>>1=1 2
-110xxxyy10yyzzzz0yyyzzzz (2+1)>>1=1 2
-1110wwww10xxxxyy10yyzzzz (3+1)>>1=2 1
-
-
-0yyyzzzz0yyyzzzz00000000 (0+1)>>1=0 2
-110xxxyy10yyzzzz00000000 (2+1)>>1=1 1
-```
-
-### brief testing command
-
-```bash
-clang-cl --target=i686-pc-windows-msvc -DJERRY_CPOINTER_32_BIT=0 -c test-api.c
-clang-cl --target=x86_64-pc-windows-msvc -DJERRY_CPOINTER_32_BIT=0 -c test-api.c
-clang-cl --target=i686-pc-windows-msvc -DJERRY_CPOINTER_32_BIT=1 -c test-api.c
-clang-cl --target=x86_64-pc-windows-msvc -DJERRY_CPOINTER_32_BIT=1 -c test-api.c
-```
