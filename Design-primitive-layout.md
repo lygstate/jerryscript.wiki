@@ -128,10 +128,10 @@ typedef struct
       /* The cobmine size,hash_partial,str[0..0] is hash */
       uint8_t size : 3;
       uint8_t hash_partial : 5;
-#else
+#else /* !JERRY_CPOINTER_16_BIT */
       /* The size,str[0..2] is hash */
       uint8_t size;
-#endif
+#endif /* JERRY_CPOINTER_16_BIT */
       uint8_t str[ECMA_STRING_CONTAINER_SHORT_ASCII_PADDING];
     } ascii;
     struct
@@ -196,23 +196,23 @@ typedef struct
   ecma_external_string_body_t body;
 } ecma_external_string_t;
 
-#if JERRY_CPOINTER_16_BIT
-#if UINTPTR_MAX > UINT32_MAX
-static_assert (sizeof (ecma_external_string_t) == 24, "");
-#else
-static_assert (sizeof (ecma_external_string_t) == 16, "");
-#endif
+#if JERRY_CPOINTER_64_BIT
+static_assert (sizeof (ecma_external_string_t) == 32, "");
 #elif JERRY_CPOINTER_32_BIT
 #if UINTPTR_MAX > UINT32_MAX
 static_assert (sizeof (ecma_external_string_t) == 32, "");
 #else
 static_assert (sizeof (ecma_external_string_t) == 24, "");
 #endif
-#elif JERRY_CPOINTER_64_BIT
-static_assert (sizeof (ecma_external_string_t) == 32, "");
+#elif JERRY_CPOINTER_16_BIT
+#if UINTPTR_MAX > UINT32_MAX
+static_assert (sizeof (ecma_external_string_t) == 24, "");
 #else
-static_assert (false, "CPOINTER is not configured");
+static_assert (sizeof (ecma_external_string_t) == 16, "");
 #endif
+#else /* ! JERRY_CPOINTER_16_BIT */
+static_assert (false, "CPOINTER is not configured");
+#endif /* JERRY_CPOINTER_64_BIT */
 
 typedef struct
 {
