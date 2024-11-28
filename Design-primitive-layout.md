@@ -38,10 +38,18 @@ static_assert (sizeof (ecma_string_t) == 4, "");
 static_assert (sizeof (ecma_string_t) == 2, "");
 #endif
 
+#if JERRY_CPOINTER_32_BIT
+#define ECMA_STRING_CONTAINER_SIZE8_LIMIT 3
+#else
+#define ECMA_STRING_CONTAINER_SIZE8_LIMIT 5
+#endif
+
 typedef enum
 {
-  ECMA_STRING_CONTAINER_SIZE8, /* 0 <= size < 3 or 5, ASCII/UTF16 string, actual data is on the heap */
-  ECMA_STRING_CONTAINER_SIZE16, /* 3 or 5 <= size < 2^16, ASCII/UTF16 string, actual data is on the heap */
+  ECMA_STRING_CONTAINER_SIZE8, /* 0 <= size < ECMA_STRING_CONTAINER_SIZE8_LIMIT, ASCII/UTF16 string, actual data is on
+                                  the heap */
+  ECMA_STRING_CONTAINER_SIZE16, /* ECMA_STRING_CONTAINER_SIZE8_LIMIT <= size < 2^16, ASCII/UTF16 string, actual data is
+                                   on the heap */
   ECMA_STRING_CONTAINER_SIZE32, /* < 2^16 <= size < 2^32, ASCII/UTF16 string, actual data is on the heap */
   ECMA_STRING_CONTAINER_EXTERNAL, /**< any size, ASCII/UTF16 string, actual data is allocated by external */
 } ecma_string_container_t;
@@ -60,12 +68,12 @@ typedef struct
 #if JERRY_CPOINTER_32_BIT
       /* The size,str[0..2] is hash */
       uint8_t size;
-      uint8_t str[3];
+      uint8_t str[ECMA_STRING_CONTAINER_SIZE8_LIMIT];
 #else
       /* The size,hash,str[0..0] plus hash is hash */
       uint8_t size : 3;
       uint8_t hash : 5;
-      uint8_t str[5];
+      uint8_t str[ECMA_STRING_CONTAINER_SIZE8_LIMIT];
 #endif
     } ascii;
     struct
@@ -76,7 +84,6 @@ typedef struct
     } utf16;
   } u;
 } ecma_string_size8_t;
-
 static_assert (sizeof (ecma_string_size8_t) == 8, "");
 
 typedef struct
@@ -182,12 +189,30 @@ typedef enum
   ECMA_ATOM_TYPE_PRIVATE
 } ecma_atom_type_t;
 
-typedef struct
+typedef union
 {
-  uint32_t index : 29;
-  ecma_ref_t type : 2; /* ecma_atom_type_t */
-  uint32_t is_string : 1;
+  struct
+  {
+    uint32_t padding : 31;
+    uint32_t is_string : 1;
+  } shared;
+  struct
+  {
+    uint32_t value : 31;
+    uint32_t is_string : 1;
+  } integer;
+  struct
+  {
+    uint32_t index : 29;
+    uint32_t type : 2; /* ecma_atom_type_t */
+    uint32_t is_string : 1;
+  } str;
+  uint32_t value;
 } ecma_atom_t;
+
+typedef uint32_t ecma_atom_value_t;
+static_assert (sizeof (ecma_atom_t) == 4, "");
+static_assert (sizeof (ecma_atom_t) == sizeof (ecma_atom_value_t), "");
 
 ```
 
