@@ -20,12 +20,12 @@
 #endif
 
 #if 0
-#define JERRY_CPOINTER_16_BIT 1
-#define JERRY_CPOINTER_32_BIT 1
 #define JERRY_CPOINTER_64_BIT 1
+#define JERRY_CPOINTER_32_BIT 1
+#define JERRY_CPOINTER_16_BIT 1
 #endif
 #if !defined(JERRY_CPOINTER_64_BIT) && !defined(JERRY_CPOINTER_32_BIT) && !defined(JERRY_CPOINTER_16_BIT)
-#define JERRY_CPOINTER_32_BIT 1
+#define JERRY_CPOINTER_16_BIT 1
 #endif
 
 #ifndef JERRY_CPOINTER_64_BIT
@@ -40,7 +40,7 @@
 #define JERRY_CPOINTER_16_BIT 0
 #endif
 
-#if JERRY_CPOINTER_64_BIT && UINTPTR_MAX < UINT32_MAX
+#if JERRY_CPOINTER_64_BIT && UINTPTR_MAX <= UINT32_MAX
 #warning "Do not support JERRY_CPOINTER_64_BIT on 32bit system"
 #endif
 
@@ -65,24 +65,26 @@ typedef uint32_t ecma_tag_t;
 #endif
 
 #if JERRY_CPOINTER_16_BIT
-#define ECMA_STRING_CONTAINER_SHORT_ASCII_LIMIT 5
+#define ECMA_STRING_CONTAINER_SHORT_ASCII_PADDING 5
 #else
-#define ECMA_STRING_CONTAINER_SHORT_ASCII_LIMIT 3
+#define ECMA_STRING_CONTAINER_SHORT_ASCII_PADDING 3
 #endif
-#define ECMA_STRING_CONTAINER_SHORT_UTF16_LIMIT 2
+#define ECMA_STRING_CONTAINER_SHORT_ASCII_LIMIT (ECMA_STRING_CONTAINER_SHORT_ASCII_PADDING + 8)
+#define ECMA_STRING_CONTAINER_SHORT_UTF16_PADDING 2
+#define ECMA_STRING_CONTAINER_SHORT_UTF16_LIMIT (ECMA_STRING_CONTAINER_SHORT_UTF16_PADDING + 4)
 
 typedef enum
 {
   /**
    * actual data is on the heap
-   *  ASCII string: 0 <= size < ECMA_STRING_CONTAINER_SHORT_ASCII_LIMIT + 8
-   *  UTF16 string: 0 < size < ECMA_STRING_CONTAINER_SHORT_UTF16_LIMIT + 4
+   *  ASCII string: 0 <= size < ECMA_STRING_CONTAINER_SHORT_ASCII_LIMIT
+   *  UTF16 string: 0 < size < ECMA_STRING_CONTAINER_SHORT_UTF16_LIMIT
    */
   ECMA_STRING_CONTAINER_SHORT,
   /**
    * actual data is on the heap
-   *  ASCII string: ECMA_STRING_CONTAINER_SHORT_ASCII_LIMIT + 8 <= size
-   *  UTF16 string: ECMA_STRING_CONTAINER_SHORT_UTF16_LIMIT + 4 <= size
+   *  ASCII string: ECMA_STRING_CONTAINER_SHORT_ASCII_LIMIT <= size
+   *  UTF16 string: ECMA_STRING_CONTAINER_SHORT_UTF16_LIMIT <= size
    * the upper limit of size is depends on the sizeof jerry_uintptr_t
    */
   ECMA_STRING_CONTAINER_NORMAL,
@@ -126,13 +128,13 @@ typedef struct
       /* The size,str[0..2] is hash */
       uint8_t size;
 #endif
-      uint8_t str[ECMA_STRING_CONTAINER_SHORT_ASCII_LIMIT];
+      uint8_t str[ECMA_STRING_CONTAINER_SHORT_ASCII_PADDING];
     } ascii;
     struct
     {
       /* The content of str[0..0] or str[0..1] is hash */
       /* size always be 1 */
-      uint16_t str[ECMA_STRING_CONTAINER_SHORT_UTF16_LIMIT];
+      uint16_t str[ECMA_STRING_CONTAINER_SHORT_UTF16_PADDING];
     } utf16;
   } u;
 } ecma_string_short_t;
