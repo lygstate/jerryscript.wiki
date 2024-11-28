@@ -40,8 +40,8 @@ static_assert (sizeof (ecma_string_t) == 2, "");
 
 typedef enum
 {
-  ECMA_STRING_CONTAINER_SIZE8, /* 0 <= size <= 4, ASCII/UTF16 string, actual data is on the heap */
-  ECMA_STRING_CONTAINER_SIZE16, /* 4 < size < 2^16, ASCII/UTF16 string, actual data is on the heap */
+  ECMA_STRING_CONTAINER_SIZE8, /* 0 <= size < 3 or 5, ASCII/UTF16 string, actual data is on the heap */
+  ECMA_STRING_CONTAINER_SIZE16, /* 3 or 5 <= size < 2^16, ASCII/UTF16 string, actual data is on the heap */
   ECMA_STRING_CONTAINER_SIZE32, /* < 2^16 <= size < 2^32, ASCII/UTF16 string, actual data is on the heap */
   ECMA_STRING_CONTAINER_EXTERNAL, /**< any size, ASCII/UTF16 string, actual data is allocated by external */
 } ecma_string_container_t;
@@ -137,16 +137,18 @@ typedef struct
 {
   ecma_string_t header;
   lit_string_hash_t hash;
-  uintptr_t size;
-#if JERRY_CPOINTER_32_BIT && (UINTPTR_MAX == UINT32_MAX)
-  ecma_external_string_body_t *body_ptr;
+#if (UINTPTR_MAX > UINT32_MAX) || JERRY_CPOINTER_32_BIT
+  uint64_t size;
 #else
-  ecma_external_string_body_t body;
+  uint32_t size;
 #endif
+  ecma_external_string_body_t body;
 } ecma_external_string_t;
 
 #if UINTPTR_MAX > UINT32_MAX
 static_assert (sizeof (ecma_external_string_t) == 32, "");
+#elif JERRY_CPOINTER_32_BIT
+static_assert (sizeof (ecma_external_string_t) == 24, "");
 #else
 static_assert (sizeof (ecma_external_string_t) == 16, "");
 #endif
@@ -198,7 +200,7 @@ typedef struct
 * 1 ECMA_ATOM_PRIVATE
 
 * 1 ECMA_TYPE_INTEGER
-  * directly encoded number value `30 bit signed integer`
+  * directly encoded number value `29 bit signed integer`
 * 1 ECMA_TYPE_DIRECT
   * directly encoded `simple value`, `extend point for future`
 * 1 ECMA_TYPE_FLOAT
