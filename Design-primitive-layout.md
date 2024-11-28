@@ -225,6 +225,8 @@ static_assert (sizeof (ecma_atom_t) == sizeof (ecma_atom_value_t), "");
 * 1 ECMA_ATOM_STRING
 * 1 ECMA_ATOM_PRIVATE
 
+## ecma_type_t
+
 * 1 ECMA_TYPE_INTEGER
   * directly encoded number value `29 bit signed integer`
 * 1 ECMA_TYPE_DIRECT
@@ -260,7 +262,7 @@ code point count calculate
 110xxxyy10yyzzzz00000000 (2+1)>>1=1 1
 ```
 
-### brief testing command
+## brief testing command
 
 ```bash
 clang-cl --target=i686-pc-windows-msvc -DJERRY_CPOINTER_32_BIT=0 -c test-api.c
