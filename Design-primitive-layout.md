@@ -19,10 +19,13 @@
 #error "Do not define JERRY_CPOINTER_32_BIT JERRY_CPOINTER_16_BIT at the same time"
 #endif
 
-#if !defined(JERRY_CPOINTER_64_BIT) && !defined(JERRY_CPOINTER_32_BIT) && !defined(JERRY_CPOINTER_16_BIT)
-// #define JERRY_CPOINTER_16_BIT 1
+#if 0
+#define JERRY_CPOINTER_16_BIT 1
 #define JERRY_CPOINTER_32_BIT 1
-// #define JERRY_CPOINTER_64_BIT 1
+#define JERRY_CPOINTER_64_BIT 1
+#endif
+#if !defined(JERRY_CPOINTER_64_BIT) && !defined(JERRY_CPOINTER_32_BIT) && !defined(JERRY_CPOINTER_16_BIT)
+#define JERRY_CPOINTER_16_BIT 1
 #endif
 
 #ifndef JERRY_CPOINTER_64_BIT
@@ -45,24 +48,55 @@
 #error "One of JERRY_CPOINTER_64_BIT, JERRY_CPOINTER_32_BIT, JERRY_CPOINTER_16_BIT should be defined"
 #endif
 
+#if JERRY_CPOINTER_64_BIT
+typedef uint64_t jerry_uintptr_t;
+#elif JERRY_CPOINTER_32_BIT
+typedef uint32_t jerry_uintptr_t;
+#elif JERRY_CPOINTER_16_BIT
+typedef uint16_t jerry_uintptr_t;
+#endif
+
 #if JERRY_CPOINTER_16_BIT
 typedef uint16_t lit_string_hash_t;
-typedef uint16_t ecma_ref_t;
+typedef uint16_t ecma_tag_t;
 #else
 typedef uint32_t lit_string_hash_t;
-typedef uint32_t ecma_ref_t;
+typedef uint32_t ecma_tag_t;
 #endif
+
+#if JERRY_CPOINTER_16_BIT
+#define ECMA_STRING_CONTAINER_FIXED_ASCII_LIMIT 5
+#else
+#define ECMA_STRING_CONTAINER_FIXED_ASCII_LIMIT 3
+#endif
+#define ECMA_STRING_CONTAINER_FIXED_UTF16_LIMIT 2
+
+typedef enum
+{
+  /**
+   * actual data is on the heap
+   *  ASCII string: 0 <= size < ECMA_STRING_CONTAINER_FIXED_ASCII_LIMIT
+   *  UTF16 string: 0 < size < ECMA_STRING_CONTAINER_FIXED_UTF16_LIMIT
+   */
+  ECMA_STRING_CONTAINER_FIXED,
+  /**
+   * actual data is on the heap
+   *  ASCII string: ECMA_STRING_CONTAINER_FIXED_ASCII_LIMIT <= size
+   *  UTF16 string: ECMA_STRING_CONTAINER_FIXED_UTF16_LIMIT <= size
+   * the upper limit is depends on the JERRY_CPOINTER size
+   */
+  ECMA_STRING_CONTAINER_NORMAL,
+  ECMA_STRING_CONTAINER_EXTERNAL, /**< any size, ASCII/UTF16 string, actual data is allocated by external */
+} ecma_string_container_t;
 
 typedef struct
 {
+  ecma_tag_t type : 2; /**< ecma_string_container_t */
+  ecma_tag_t ascii : 1; /**< 1 means ASCII string */
 #if JERRY_CPOINTER_16_BIT
-  ecma_ref_t type : 2;
-  ecma_ref_t ascii : 1;
-  ecma_ref_t refs : 13;
+  ecma_tag_t refs : 13; /**< 13 / 29 bit (max 8190 / 536870910) */
 #else
-  ecma_ref_t type : 2; /* ecma_string_container_t */
-  ecma_ref_t ascii : 1;
-  ecma_ref_t refs : 29;
+  ecma_tag_t refs : 29;
 #endif
 } ecma_string_t;
 
@@ -72,30 +106,11 @@ static_assert (sizeof (ecma_string_t) == 2, "");
 static_assert (sizeof (ecma_string_t) == 4, "");
 #endif
 
-#if JERRY_CPOINTER_16_BIT
-#define ECMA_STRING_CONTAINER_SIZE8_LIMIT 5
-#else
-#define ECMA_STRING_CONTAINER_SIZE8_LIMIT 3
-#endif
-
-typedef enum
-{
-  ECMA_STRING_CONTAINER_SIZE8, /* 0 <= size < ECMA_STRING_CONTAINER_SIZE8_LIMIT, ASCII/UTF16 string, actual data is on
-                                  the heap */
-  ECMA_STRING_CONTAINER_SIZE16, /* ECMA_STRING_CONTAINER_SIZE8_LIMIT <= size < 2^16, ASCII/UTF16 string, actual data is
-                                   on the heap */
-  ECMA_STRING_CONTAINER_SIZE32, /* < 2^16 <= size < 2^32, ASCII/UTF16 string, actual data is on the heap */
-  ECMA_STRING_CONTAINER_EXTERNAL, /**< any size, ASCII/UTF16 string, actual data is allocated by external */
-} ecma_string_container_t;
-
 /**
  * Actual data of ecma_string_t depending on `tag::type:ecma_string_container_t` and `tag::ascii` field)
  */
 typedef struct
 {
-  /** type : 2 bit : ecma_string_container_t
-      ascii : 1 bit : 1 means ASCII string
-      refs : 13 / 29 bit (max 8190 / 536870910) */
   ecma_string_t tag;
   union
   {
@@ -103,21 +118,20 @@ typedef struct
     struct
     {
 #if JERRY_CPOINTER_16_BIT
-      /* The size,hash,str[0..0] plus hash is hash */
+      /* The cobmine size,hash_partial,str[0..0] is hash */
       uint8_t size : 3;
-      uint8_t hash : 5;
-      uint8_t str[ECMA_STRING_CONTAINER_SIZE8_LIMIT];
+      uint8_t hash_partial : 5;
 #else
       /* The size,str[0..2] is hash */
       uint8_t size;
-      uint8_t str[ECMA_STRING_CONTAINER_SIZE8_LIMIT];
 #endif
+      uint8_t str[ECMA_STRING_CONTAINER_FIXED_ASCII_LIMIT];
     } ascii;
     struct
     {
-      /* The content of str[0..1] or str[0..0] is hash */
+      /* The content of str[0..0] or str[0..1] is hash */
       /* size always be 1 */
-      uint16_t str[2];
+      uint16_t str[ECMA_STRING_CONTAINER_FIXED_UTF16_LIMIT];
     } utf16;
   } u;
 } ecma_string_size8_t;
@@ -130,11 +144,7 @@ typedef struct
 {
   ecma_string_t tag;
   lit_string_hash_t hash;
-
   uint16_t size;
-  /**
-   * Actual data of ecma_string_t depending on 'ecma_string_container_t' field)
-   */
   union
   {
 #if JERRY_CPOINTER_16_BIT
@@ -155,11 +165,7 @@ typedef struct
 {
   ecma_string_t tag;
   lit_string_hash_t hash;
-#if JERRY_CPOINTER_64_BIT
-  uint64_t size;
-#else
-  uint32_t size;
-#endif
+  jerry_uintptr_t size;
   union
   {
 #if JERRY_CPOINTER_64_BIT
@@ -169,8 +175,8 @@ typedef struct
     uint8_t ascii[12];
     uint16_t utf16[6];
 #elif JERRY_CPOINTER_16_BIT
-    uint8_t ascii[16];
-    uint16_t utf16[8];
+    uint8_t ascii[18];
+    uint16_t utf16[9];
 #endif
   } u;
 } ecma_string_size32_t;
@@ -317,23 +323,6 @@ static_assert (sizeof (ecma_atom_t) == sizeof (ecma_atom_value_t), "");
     * The `bignumber` maybe `bigint`, `bigfloat` or `bigdecimal`
 * 1 ECMA_TYPE_ERROR
   * pointer to description of an error reference(exception) (only supported by C API)
-
-## ecma_value_direct_string_t
-
-check if ecma_value_direct_string_t is ASCII string can be done with `v & 0x808080`
-
-code point count calculate
-
-```txt
-0yyyzzzz0yyyzzzz0yyyzzzz (0+1)>>1=0 3
-0yyyzzzz110xxxyy10yyzzzz (2+1)>>1=1 2
-110xxxyy10yyzzzz0yyyzzzz (2+1)>>1=1 2
-1110wwww10xxxxyy10yyzzzz (3+1)>>1=2 1
-
-
-0yyyzzzz0yyyzzzz00000000 (0+1)>>1=0 2
-110xxxyy10yyzzzz00000000 (2+1)>>1=1 1
-```
 
 ## brief testing command
 
