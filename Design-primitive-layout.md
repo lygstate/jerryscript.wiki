@@ -104,7 +104,7 @@ typedef struct
 /**
  * Actual data of ecma_compact_string_t depending on `tag::utf16` `tag::size_type`)
  * the allocated size for ecma_compact_string_t always be 8
- *  the hash is not cached in header, should be calculated when retrieve hash
+ *  the hash is not stored in header, should be calculated when retrieve hash
  *  size = size_type - ECMA_STRING_SIZE_TYPE_COMPACT
  */
 typedef struct
@@ -120,8 +120,9 @@ JERRY_STATIC_ASSERT (sizeof (ecma_compact_string_t) == 8, sizeof_ecma_compact_st
 
 /**
  * Actual data of ecma_internal_string_t depending on `tag::utf16` and `tag::size_type` field)
- *  the hash is cached in header
+ *  the hash is stored in header
  *  size_bits = `tag::size_type` << (3 + utf16)
+ *  size is stored in ecma_internal_string_t::u::size(length is `tag::size_type << utf16` bytes)
  */
 typedef union
 {
@@ -129,7 +130,7 @@ typedef union
   {
     ecma_string_t tag;
     lit_string_hash_t hash;
-    uint8_t padding[8 - sizeof (ecma_string_t) - sizeof (lit_string_hash_t)];
+    uint8_t size[8 - sizeof (ecma_string_t) - sizeof (lit_string_hash_t)];
   } u;
   uint64_t value;
 } ecma_internal_string_t;
@@ -147,7 +148,8 @@ typedef struct
 
 /**
  * Actual data of ecma_string_t depending on`tag::utf16` field)
- *  the hash is cached in header
+ *  the hash is stored in header
+ *  size is stored in ecma_external_string_t::size
  */
 typedef struct
 {
@@ -253,6 +255,7 @@ main (void)
 {
   return 0;
 }
+
 ```
 
 ## ecma_atom_t
